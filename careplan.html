@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>ケアプラン プロンプト生成ツール</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif; background-color: #f5f7fa; color: #333; padding: 20px; margin: 0; }
+        .container { max-width: 700px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        h1 { font-size: 20px; text-align: center; color: #2c3e50; margin-bottom: 25px; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        h2 { font-size: 15px; color: #2980b9; margin-top: 20px; margin-bottom: 10px; }
+        .form-group { display: flex; align-items: center; margin-bottom: 12px; }
+        .form-group label { width: 160px; font-weight: bold; font-size: 14px; }
+        .form-group input, .form-group select { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        /* 透かし文字（プレースホルダー）の色を少し薄めに調整 */
+        input::placeholder { color: #aaa; font-style: italic; }
+        .radio-group { flex: 1; display: flex; gap: 15px; }
+        .radio-group label { width: auto; font-weight: normal; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+        button { display: block; width: 100%; padding: 12px; background-color: #3498db; color: white; border: none; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 25px; transition: background 0.2s; }
+        button:hover { background-color: #2980b9; }
+        .output-area { margin-top: 25px; }
+        textarea { width: 100%; height: 200px; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-family: monospace; font-size: 13px; background-color: #fafafa; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📋 ケアプランプロンプト作成ツール</h1>
+    
+    <h2>■ ご利用者の基本情報</h2>
+    <div class="form-group">
+        <label>氏名</label>
+        <input type="text" id="name" value="A様" readonly style="background-color: #e9ecef; cursor: not-allowed;">
+    </div>
+    <div class="form-group">
+        <label>性別</label>
+        <div class="radio-group">
+            <label><input type="radio" name="gender" value="男性"> 男性</label>
+            <label><input type="radio" name="gender" value="女性" checked> 女性</label>
+        </div>
+    </div>
+    <div class="form-group">
+        <label>要介護度</label>
+        <select id="care_level">
+            <option>要支援1</option><option>要支援2</option>
+            <option>要介護1</option><option selected>要介護2</option>
+            <option>要介護3</option><option>要介護4</option><option>要介護5</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label>主な診断名・疾患</label>
+        <input type="text" id="disease" placeholder="例：アルツハイマー型認知症、左大腿骨頸部骨折後">
+    </div>
+    <div class="form-group">
+        <label>生活環境</label>
+        <input type="text" id="env" placeholder="例：長男夫婦と同居。日中は独居。">
+    </div>
+
+    <h2>■ ご利用者・家族の意向</h2>
+    <div class="form-group">
+        <label>本人の希望</label>
+        <input type="text" id="user_wish" placeholder="例：また自分の足で買い物に行きたい">
+    </div>
+    <div class="form-group">
+        <label>家族の希望</label>
+        <input type="text" id="family_wish" placeholder="例：なるべく自宅での生活を継続させてあげたい。転倒が心配。">
+    </div>
+
+    <h2>■ 現在の課題（ニーズ）</h2>
+    <div class="form-group">
+        <label>課題1</label>
+        <input type="text" id="needs1" placeholder="例：筋力低下により歩行が不安定で、転倒のリスクがある">
+    </div>
+    <div class="form-group">
+        <label>課題2</label>
+        <input type="text" id="needs2" placeholder="例：認知機能の低下により、薬の管理ができない">
+    </div>
+    <div class="form-group">
+        <label>課題3</label>
+        <input type="text" id="needs3" placeholder="例：外出機会が減り、社会的な孤立が懸念される">
+    </div>
+
+    <button onclick="generatePrompt()">プロンプトを生成してクリップボードにコピー</button>
+
+    <div class="output-area">
+        <h2>生成されたプロンプト（確認用）</h2>
+        <textarea id="output" readonly></textarea>
+    </div>
+</div>
+
+<script>
+function generatePrompt() {
+    const name = document.getElementById('name').value;
+    const gender = document.querySelector('input[name="gender"]:checked').value;
+    const careLevel = document.getElementById('care_level').value;
+    const disease = document.getElementById('disease').value;
+    const env = document.getElementById('env').value;
+    const userWish = document.getElementById('user_wish').value;
+    const familyWish = document.getElementById('family_wish').value;
+    const needs1 = document.getElementById('needs1').value;
+    const needs2 = document.getElementById('needs2').value;
+    const needs3 = document.getElementById('needs3').value;
+
+    const prompt = `# 役割
+あなたはベテランの主任ケアマネジャーです。以下の情報をもとに、ケアプラン（第1表、第2表）の原案となる「たたき台」を作成してください。
+ 
+# ご利用者の基本情報
+* 氏名・性別：${name}・${gender}
+* 要介護度：${careLevel}
+* 主な診断名・疾患：${disease}
+* 生活環境：${env}
+ 
+# ご利用者・家族の意向
+* 本人の希望：${userWish}
+* 家族の希望：${familyWish}
+ 
+# 現在の課題（ニーズ）
+1. ${needs1}
+2. ${needs2}
+3. ${needs3}
+ 
+# 出力項目
+以下の構成で提案してください。
+1. 総合的な援助の方針（第1表）
+2. 長期目標・短期目標（第2表）
+3. 提供するサービス内容と妥当性
+4. ケアプラン作成のポイント（留意点）
+ 
+# ルール
+* 専門用語は適切に使用しつつ、ご家族にも伝わりやすい丁寧な表現にしてください。
+* ICF（国際生活機能分類）の視点を取り入れた、前向きな解決策を提案してください。`;
+
+    document.getElementById('output').value = prompt;
+
+    navigator.clipboard.writeText(prompt).then(() => {
+        alert('プロンプトをコピーしました！ctrl+VでGeminiやチャッピー等の画面に貼り付けてお使いください。');
+    }).catch(err => {
+        alert('コピーに失敗しました。下の枠から手動でコピーしてください。');
+    });
+}
+</script>
+
+</body>
+</html>
